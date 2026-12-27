@@ -1,5 +1,10 @@
 # BatchGuard — Offline Last-Mile Medicine Recall Verification
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-batchguard--beta.vercel.app-15803d?style=for-the-badge&logo=vercel&logoColor=white)](https://batchguard-beta.vercel.app/)
+[![Build & Typecheck](https://github.com/snehakalyankar26-del/BatchGuard-Offline-Last-Mile-Medicine-Recall-Verification/actions/workflows/ci.yml/badge.svg)](https://github.com/snehakalyankar26-del/BatchGuard-Offline-Last-Mile-Medicine-Recall-Verification/actions)
+
+**Live App:** https://batchguard-beta.vercel.app/
+
 > **Team Narrative X** · PCCOE & DYPCOEI, Pune  
 > **GDG DIT × Incursion 2027** · Track 03: Final Hour (`FH-2`)  
 > *Sneha S. Kalyankar · Agast L. Kamble*
