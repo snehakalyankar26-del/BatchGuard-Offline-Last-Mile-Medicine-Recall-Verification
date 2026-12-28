@@ -46,7 +46,7 @@ export function parseRawAlertTable(rawText: string): PipelineRow[] {
     if (/[a-z]/.test(rawBatch)) {
       anomalies.push('Mixed/lowercase batch code — auto-uppercased');
     }
-    if (/[A-Za-z]O\d|\dO[A-Za-z]/.test(rawBatch.toUpperCase())) {
+    if (/\dO\d|[A-Z]O\d|\dO[A-Z]/.test(rawBatch.toUpperCase())) {
       anomalies.push('Possible OCR "O" vs digit "0" ambiguity detected');
     }
     if (!manufacturer) {

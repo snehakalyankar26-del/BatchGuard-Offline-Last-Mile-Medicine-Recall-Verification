@@ -21,6 +21,7 @@ import QRCode from 'qrcode';
 import { createWorker } from 'tesseract.js';
 import type { LanguageCode, ScanMethod, ScanResult } from '../types';
 import { QUICK_DEMO_BATCHES } from '../data/seedData';
+import { preprocessStripForOcr } from '../lib/ocrPreprocess';
 import { VerdictCard } from './VerdictCard';
 
 interface ScanViewProps {
@@ -128,6 +129,8 @@ export const ScanView: React.FC<ScanViewProps> = ({
   const [ocrRunning, setOcrRunning] = useState(false);
   const [ocrStatus, setOcrStatus] = useState('');
   const [ocrPreviewUrl, setOcrPreviewUrl] = useState<string | null>(null);
+  const [ocrProcessedUrl, setOcrProcessedUrl] = useState<string | null>(null);
+  const [enhanceFoilOcr, setEnhanceFoilOcr] = useState(true);
   const [ocrRawText, setOcrRawText] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -210,11 +213,21 @@ export const ScanView: React.FC<ScanViewProps> = ({
 
   const runOcrOnImage = async (imgUrl: string) => {
     setOcrPreviewUrl(imgUrl);
+    setOcrProcessedUrl(null);
     setOcrRunning(true);
     setOcrRawText('');
-    setOcrStatus('Initializing Tesseract OCR engine...');
+    setOcrStatus(
+      enhanceFoilOcr
+        ? 'Applying foil glare removal & adaptive thresholding...'
+        : 'Initializing Tesseract OCR engine...'
+    );
     let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
+      const targetUrl = enhanceFoilOcr
+        ? await preprocessStripForOcr(imgUrl, { enhanceContrast: true, adaptiveThreshold: true })
+        : imgUrl;
+      setOcrProcessedUrl(enhanceFoilOcr ? targetUrl : null);
+
       worker = await createWorker('eng', 1, {
         logger: (m) => {
           if (m.status) {
@@ -223,7 +236,7 @@ export const ScanView: React.FC<ScanViewProps> = ({
           }
         },
       });
-      const ret = await worker.recognize(imgUrl);
+      const ret = await worker.recognize(targetUrl);
       const text = ret.data.text.trim();
       setOcrRawText(text);
       setOcrStatus('OCR complete — running look-alike recall match...');
@@ -464,14 +477,25 @@ export const ScanView: React.FC<ScanViewProps> = ({
                     onChange={handleFileUpload}
                     className="hidden"
                   />
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={ocrRunning}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
-                  >
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    Upload Strip Photo
-                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={ocrRunning}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      Upload Strip Photo
+                    </button>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+                      <input
+                        type="checkbox"
+                        checked={enhanceFoilOcr}
+                        onChange={(e) => setEnhanceFoilOcr(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                      />
+                      Enhanced foil preprocessing (glare &amp; contrast)
+                    </label>
+                  </div>
                 </div>
 
                 <div>
@@ -497,13 +521,32 @@ export const ScanView: React.FC<ScanViewProps> = ({
 
                 {(ocrRunning || ocrPreviewUrl) && (
                   <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2">
-                    {ocrPreviewUrl && (
-                      <img
-                        src={ocrPreviewUrl}
-                        alt="Strip preview for OCR"
-                        className="max-h-36 w-full rounded-lg border border-slate-200 bg-white object-contain"
-                      />
-                    )}
+                    <div className="space-y-2">
+                      {ocrPreviewUrl && (
+                        <div>
+                          <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Original Strip
+                          </p>
+                          <img
+                            src={ocrPreviewUrl}
+                            alt="Strip preview for OCR"
+                            className="max-h-28 w-full rounded-lg border border-slate-200 bg-white object-contain"
+                          />
+                        </div>
+                      )}
+                      {ocrProcessedUrl && (
+                        <div>
+                          <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                            Adaptive Thresholded (OCR Input)
+                          </p>
+                          <img
+                            src={ocrProcessedUrl}
+                            alt="Preprocessed foil strip for OCR"
+                            className="max-h-28 w-full rounded-lg border border-emerald-200 bg-white object-contain"
+                          />
+                        </div>
+                      )}
+                    </div>
                     <div className="flex flex-col justify-center space-y-2 text-xs">
                       <div className="flex items-center gap-2 font-bold text-slate-800">
                         {ocrRunning && <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />}

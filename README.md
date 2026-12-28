@@ -53,12 +53,65 @@ Instead of scrolling through long monthly regulatory PDFs, counter staff scan a 
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart LR
+  subgraph Cloud["Daily Cloud Pipeline (GitHub Actions / FastAPI)"]
+    S["CDSCO NSQ & Spurious Alerts"] --> I["pdfplumber + Text Ingest"]
+    I --> R["Normalize & Flag Anomalies"]
+    R --> K["Ed25519 Sign + SHA-256 + Bloom"]
+  end
+  subgraph CDN["Static CDN / Vercel"]
+    K --> P["public/data/latest-pack.json & delta-pack-v2.json"]
+  end
+  subgraph Device["Offline-First PWA (Zero Signal)"]
+    P --> V["Verify Ed25519 + SHA-256"]
+    V --> DB["IndexedDB + Bloom Prefilter"]
+    DB --> M["GS1 / QR / Foil-Preprocessed OCR"]
+    M --> O["3 Honest Verdicts + EN/HI/MR Voice"]
+  end
+```
+
+---
+
+## Automated Tests & Backend API
+
+```bash
+# Frontend: Typecheck, Lint, Unit & Cross-Language Crypto Tests (Vitest)
+npx tsc --noEmit
+npm run lint
+npm test
+
+# Backend: FastAPI, pdfplumber, Ed25519 & Bloom Compatibility Tests (pytest)
+python -m pip install -r backend/requirements.txt
+python -m pytest backend/tests -v
+
+# Generate fresh Ed25519-signed static recall packs (runs daily via GitHub Actions)
+python -m backend.ingest_cdsco --seed --out-dir public/data
+
+# Run local FastAPI backend server
+uvicorn backend.app:app --reload --port 8000
+```
+
+### FastAPI Endpoints (`backend/app.py`)
+- `GET /api/health` — API health, latest pack version, and pinned public key fingerprint
+- `GET /api/public-key` — RFC 8032 Ed25519 verification key
+- `GET /api/packs/latest` & `GET /api/packs` — Signed recall packs (SHA-256 + Bloom + Ed25519)
+- `POST /api/pipeline/ingest` & `POST /api/pipeline/ingest-pdf` — Messy CSV/text & CDSCO PDF (`pdfplumber`) parser with anomaly flagging
+- `POST /api/pipeline/publish` — Server-side Ed25519 signing & SQLite persistence
+- `POST /api/reports/hit` & `GET /api/reports/summary` — Opt-in zero-PII district hit aggregation
+
+---
+
 ## Tech Stack
 
-- **Frontend / PWA:** React 19, TypeScript, Vite 8, Tailwind CSS v4, `vite-plugin-pwa` (Workbox)
-- **Offline Storage & Index:** IndexedDB (`idb`), custom Bloom filter (FNV-1a + Murmur double hashing), Web Crypto `SHA-256`
-- **Cryptography:** RFC 8032 **Ed25519** (`@noble/ed25519`)
-- **Capture & Voice:** `html5-qrcode`, `qrcode`, `tesseract.js`, Web Speech API, Web Audio API
+- **Frontend / PWA:** React 19, TypeScript, Vite 8 (code-split), Tailwind CSS v4, `vite-plugin-pwa` (Workbox)
+- **Offline Storage & Index:** IndexedDB (`idb`), deterministic Bloom filter (FNV-1a + Murmur double hashing), Web Crypto `SHA-256`
+- **Backend & Scheduled Sync:** Python 3.12+, FastAPI, `pdfplumber`, SQLite (PostgreSQL-ready), `cryptography` (Ed25519), GitHub Actions daily cron
+- **Cryptography:** Cross-language RFC 8032 **Ed25519** (`@noble/ed25519` ↔ Python `cryptography`)
+- **Capture & Voice:** `html5-qrcode`, `qrcode`, `tesseract.js` + Canvas adaptive-threshold foil preprocessing, Web Speech API, Web Audio API
+- **Testing & CI:** Vitest, pytest, `oxlint`, GitHub Actions CI (`ci.yml` + `daily-sync.yml`)
 - **Analytics & UI:** Recharts, Lucide Icons, Inter + JetBrains Mono
 
 ---

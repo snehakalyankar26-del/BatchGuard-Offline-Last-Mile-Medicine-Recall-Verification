@@ -84,14 +84,27 @@ export function App() {
 
       let storedPacks = await getAllPacks();
       if (storedPacks.length === 0) {
-        const basePack = await buildAndSignPack({
-          packId: 'cdsco-july-2026-base',
-          version: 1,
-          packType: 'BASE',
-          notes:
-            'Base offline recall pack built from published CDSCO July 2026 NSQ & Spurious alert entries.',
-          rawEntries: CDSCO_JULY_2026_SEED,
-        });
+        let basePack: SignedIndexPack | null = null;
+        try {
+          const resp = await fetch('/data/latest-pack.json', { cache: 'no-store' });
+          if (resp.ok) {
+            const candidate = (await resp.json()) as SignedIndexPack;
+            const check = await verifySignedPack(candidate, publicKeyHex);
+            if (check.valid) basePack = candidate;
+          }
+        } catch {
+          // Offline first boot fallback
+        }
+        if (!basePack) {
+          basePack = await buildAndSignPack({
+            packId: 'cdsco-july-2026-base',
+            version: 1,
+            packType: 'BASE',
+            notes:
+              'Base offline recall pack built from published CDSCO July 2026 NSQ & Spurious alert entries.',
+            rawEntries: CDSCO_JULY_2026_SEED,
+          });
+        }
         await saveSignedPack(basePack);
         storedPacks = [basePack];
       }
@@ -129,7 +142,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    bootstrapDatabase();
+    void bootstrapDatabase();
   }, [bootstrapDatabase]);
 
   // Build in-memory Bloom Filter + O(1) maps whenever entries change

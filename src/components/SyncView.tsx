@@ -52,16 +52,36 @@ export const SyncView: React.FC<SyncViewProps> = ({
     setApplyingDelta(true);
     setTamperReport(null);
     try {
-      const nextVersion = Math.max(2, (latestPack?.version ?? 1) + 1);
-      const pack = await buildAndSignPack({
-        packId: 'delta-demo-v2',
-        version: nextVersion,
-        packType: 'DELTA',
-        notes: 'Demo incremental delta pack (3 sample entries) signed with Ed25519.',
-        rawEntries: DEMO_DELTA_ENTRIES,
-      });
+      // First attempt to fetch the real Python-signed static delta pack over HTTP (CDN / GitHub Actions artifact)
+      let pack: SignedIndexPack | null = null;
+      let sourceLabel = 'CDN / Static Signed Feed';
+      try {
+        const resp = await fetch('/data/delta-pack-v2.json', { cache: 'no-store' });
+        if (resp.ok) {
+          pack = (await resp.json()) as SignedIndexPack;
+          sourceLabel = 'Python-signed /data/delta-pack-v2.json';
+        }
+      } catch {
+        // Offline fallback below
+      }
+
+      if (!pack) {
+        const nextVersion = Math.max(2, (latestPack?.version ?? 1) + 1);
+        pack = await buildAndSignPack({
+          packId: 'delta-demo-v2',
+          version: nextVersion,
+          packType: 'DELTA',
+          notes: 'Demo incremental delta pack (3 sample entries) signed locally while offline.',
+          rawEntries: DEMO_DELTA_ENTRIES,
+        });
+        sourceLabel = 'Local Offline Demo Signer';
+      }
+
       const res = await onApplyPack(pack);
-      setSyncStatus({ kind: res.ok ? 'success' : 'error', text: res.message });
+      setSyncStatus({
+        kind: res.ok ? 'success' : 'error',
+        text: `${res.message} [Source: ${sourceLabel}]`,
+      });
     } catch (err) {
       setSyncStatus({
         kind: 'error',

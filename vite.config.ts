@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'robots.txt', 'data/latest-pack.json', 'data/delta-pack-v2.json'],
       manifest: {
         name: 'BatchGuard — Offline Medicine Recall Check',
         short_name: 'BatchGuard',
@@ -30,7 +30,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,json}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
@@ -48,4 +48,24 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) {
+            return 'charts';
+          }
+          if (id.includes('node_modules/html5-qrcode') || id.includes('node_modules/qrcode')) {
+            return 'scanner';
+          }
+          if (id.includes('node_modules/tesseract.js')) {
+            return 'ocr';
+          }
+          if (id.includes('node_modules/@noble/ed25519') || id.includes('node_modules/idb')) {
+            return 'crypto';
+          }
+        },
+      },
+    },
+  },
 });

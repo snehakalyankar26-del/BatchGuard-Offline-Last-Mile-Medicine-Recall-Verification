@@ -294,13 +294,20 @@ export const InsightsView: React.FC<InsightsViewProps> = ({ entries, hitReports 
         </h2>
         <div className="grid gap-3 text-xs text-slate-600 sm:grid-cols-2">
           <ul className="list-disc space-y-1 pl-4">
-            <li>CDSCO monthly NSQ &amp; spurious drug alerts (`cdsco.gov.in` / `cdscoonline.gov.in`)</li>
+            <li>
+              CDSCO monthly NSQ &amp; spurious drug alerts (
+              <code className="font-mono-code text-[11px]">cdsco.gov.in</code> /{' '}
+              <code className="font-mono-code text-[11px]">cdscoonline.gov.in</code>)
+            </li>
             <li>PIB, 24 Mar 2026: drug samples tested, FY 2020–21 to FY 2024–25</li>
             <li>Medical Dialogues &amp; PharmaTutor: published CDSCO July 2026 NSQ records</li>
           </ul>
           <ul className="list-disc space-y-1 pl-4">
             <li>Bloom (1970): space/time trade-offs in hash coding with allowable errors</li>
-            <li>RFC 8032 (Ed25519) via `@noble/ed25519` + Web Crypto SHA-256</li>
+            <li>
+              RFC 8032 (Ed25519) via{' '}
+              <code className="font-mono-code text-[11px]">@noble/ed25519</code> + Web Crypto SHA-256
+            </li>
             <li>
               <strong>Team Narrative X</strong> (PCCOE &amp; DYPCOEI, Pune) · Incursion 2027 ·
               Track 03: Final Hour (FH-2)

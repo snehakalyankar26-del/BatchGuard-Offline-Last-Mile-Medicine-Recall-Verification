@@ -225,8 +225,11 @@ export const SweepView: React.FC<SweepViewProps> = ({
       <div className="print-only mb-4 border-b-2 border-slate-900 pb-3">
         <h1 className="text-xl font-bold">BatchGuard — Pharmacy Quarantine Report</h1>
         <p className="text-xs text-slate-600">
-          Session: {activeSession?.name ?? 'Untitled'} · Generated {new Date().toLocaleString()} ·
-          Offline Index v{indexVersion} ({indexAgeLabel})
+          Session: {activeSession?.name ?? 'Untitled'} · Updated{' '}
+          {activeSession?.updatedAt
+            ? new Date(activeSession.updatedAt).toLocaleString()
+            : 'N/A'}{' '}
+          · Offline Index v{indexVersion} ({indexAgeLabel})
         </p>
       </div>
 
